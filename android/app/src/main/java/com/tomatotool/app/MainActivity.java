@@ -16,6 +16,7 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
+import android.os.Parcelable;
 import android.provider.MediaStore;
 import android.provider.OpenableColumns;
 import android.util.Base64;
@@ -150,7 +151,7 @@ public class MainActivity extends Activity {
     }
 
     @SuppressWarnings("deprecation")
-    private <T> T getParcelableExtraCompat(Intent intent, String name, Class<T> clazz) {
+    private <T extends Parcelable> T getParcelableExtraCompat(Intent intent, String name, Class<T> clazz) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             return intent.getParcelableExtra(name, clazz);
         }
@@ -158,7 +159,7 @@ public class MainActivity extends Activity {
     }
 
     @SuppressWarnings("deprecation")
-    private <T> ArrayList<T> getParcelableArrayListExtraCompat(Intent intent, String name, Class<T> clazz) {
+    private <T extends Parcelable> ArrayList<T> getParcelableArrayListExtraCompat(Intent intent, String name, Class<T> clazz) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             return intent.getParcelableArrayListExtra(name, clazz);
         }
