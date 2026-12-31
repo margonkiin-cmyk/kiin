@@ -1,0 +1,64 @@
+name: 构建安卓 APK（番茄图工坊）
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 1. 拉取项目代码
+        uses: actions/checkout@v4
+
+      - name: 2. 同步最新 index.html 到安卓资源目录
+        run: |
+          mkdir -p android/app/src/main/assets
+          cp index.html android/app/src/main/assets/index.html
+
+      - name: 3. 配置 Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: 4. 接受 Android SDK 许可协议
+        run: |
+          if [ -x "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" ]; then
+            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          fi
+
+      - name: 5. 配置 Gradle 8.7
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: 6. 生成签名证书并编译正式版 APK
+        env:
+          KEYSTORE_PATH: ${{ runner.temp }}/tomato-release.jks
+          KEYSTORE_PASSWORD: tomatotool_build_pass
+          KEY_ALIAS: tomato
+          KEY_PASSWORD: tomatotool_build_pass
+        run: |
+          keytool -genkeypair -v \
+            -keystore "$KEYSTORE_PATH" \
+            -storepass "$KEYSTORE_PASSWORD" \
+            -alias "$KEY_ALIAS" \
+            -keypass "$KEY_PASSWORD" \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=TomatoTool, OU=Mobile, O=TomatoTool, L=City, ST=State, C=CN"
+          gradle -p android assembleRelease --no-daemon
+
+      - name: 7. 整理 APK 并上传供下载
+        run: |
+          mkdir -p dist
+          cp android/app/build/outputs/apk/release/app-release.apk dist/TomatoImageTool-Release.apk
+          ls -lh dist/
+
+      - name: 8. 导出 APK 安装包（可在 Actions 页面直接下载）
+        uses: actions/upload-artifact@v4
+        with:
+          name: TomatoImageTool-APK
+          path: dist/TomatoImageTool-Release.apk
+          retention-days: 30

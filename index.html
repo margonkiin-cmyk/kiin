@@ -1,0 +1,2144 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="番茄图工坊">
+<meta name="theme-color" content="#0f1115">
+<link rel="manifest" href="manifest.json">
+<title>番茄图工坊 · 手机/电脑混淆图还原 &amp; HEIC/WebP修复去水印</title>
+<style>
+  :root {
+    --bg: #0f1115;
+    --panel: #171a21;
+    --panel-2: #1f242f;
+    --border: #2a3140;
+    --text: #eef1f6;
+    --muted: #939db0;
+    --accent: #ef5343;
+    --accent-hover: #ff6657;
+    --accent-soft: rgba(239, 83, 67, 0.16);
+    --ok: #34c77b;
+    --ok-soft: rgba(52, 199, 123, 0.15);
+    --warn: #f5a623;
+    --warn-soft: rgba(245, 166, 35, 0.15);
+    --blue: #4c8dff;
+    --blue-soft: rgba(76, 141, 255, 0.16);
+    --radius: 12px;
+    --radius-sm: 8px;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Microsoft YaHei", sans-serif;
+    line-height: 1.45;
+  }
+
+  body {
+    display: flex;
+    flex-direction: column;
+    min-height: 100dvh;
+    padding-top: var(--safe-top);
+  }
+
+  /* Header */
+  header {
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-shrink: 0;
+  }
+
+  .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .brand-icon {
+    width: 34px; height: 34px; border-radius: 9px;
+    background: linear-gradient(135deg, #ff6b57, #d93829);
+    display: grid; place-items: center; font-size: 18px; flex-shrink: 0;
+    box-shadow: 0 4px 14px rgba(239, 83, 67, 0.35);
+  }
+  .brand h1 { font-size: 15px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .brand p { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .header-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+  .pill {
+    font-size: 11px; padding: 4px 9px; border-radius: 999px;
+    background: var(--panel-2); border: 1px solid var(--border); color: var(--muted);
+    display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
+  }
+  .pill.ok { color: var(--ok); border-color: rgba(52,199,123,.3); background: var(--ok-soft); }
+
+  /* Layout: Desktop 2-col */
+  .app-shell {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 370px 1fr;
+    gap: 16px;
+    padding: 16px 20px;
+    max-width: 1680px;
+    width: 100%;
+    margin: 0 auto;
+    min-height: 0;
+  }
+
+  .controls-col {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    overflow-y: auto;
+    padding-right: 2px;
+  }
+
+  .stage-col {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+    min-height: 0;
+  }
+
+  /* Mobile nav tabs hidden on desktop */
+  .mobile-tabs { display: none; }
+  .mobile-bottom-bar { display: none; }
+
+  /* Cards */
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px;
+  }
+
+  .card-title {
+    font-size: 13px; font-weight: 700;
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 10px; gap: 8px;
+  }
+
+  .step-num {
+    width: 19px; height: 19px; border-radius: 6px;
+    background: var(--accent-soft); color: #ff8578;
+    font-size: 11px; display: inline-grid; place-items: center;
+    margin-right: 6px; font-weight: 700;
+  }
+
+  /* Import box */
+  .dropzone {
+    border: 1.5px dashed #3a4457;
+    border-radius: var(--radius-sm);
+    padding: 14px 12px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.16s;
+    background: rgba(255,255,255,0.015);
+  }
+  .dropzone:hover, .dropzone.dragover { border-color: var(--accent); background: var(--accent-soft); }
+  .dropzone .main-txt { font-size: 13px; font-weight: 600; }
+  .dropzone .sub-txt { font-size: 11px; color: var(--muted); margin-top: 3px; }
+
+  .pick-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 8px;
+  }
+
+  .diag-box {
+    margin-top: 10px;
+    padding: 9px 11px;
+    border-radius: var(--radius-sm);
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    font-size: 12px;
+    display: none;
+  }
+  .diag-box.show { display: block; }
+  .diag-row { display: flex; justify-content: space-between; margin-bottom: 3px; gap: 8px; }
+  .diag-row span:first-child { color: var(--muted); flex-shrink: 0; }
+  .diag-row span:last-child { text-align: right; word-break: break-all; font-weight: 500; }
+  .diag-tip { margin-top: 7px; padding: 7px 9px; border-radius: 6px; font-size: 11.5px; line-height: 1.45; }
+  .diag-tip.warn { background: var(--warn-soft); color: #ffd080; border: 1px solid rgba(245,166,35,.25); }
+  .diag-tip.ok { background: var(--ok-soft); color: #8af0b8; border: 1px solid rgba(52,199,123,.25); }
+
+  /* Form controls */
+  .field { margin-bottom: 10px; }
+  .field:last-child { margin-bottom: 0; }
+  .field label { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-bottom: 5px; }
+
+  select, input[type="number"], input[type="text"] {
+    width: 100%;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: var(--radius-sm);
+    padding: 8px 10px;
+    font-size: 13px;
+    outline: none;
+  }
+  select:focus, input:focus { border-color: var(--accent); }
+
+  .seg-group { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .seg-btn {
+    padding: 8px; border-radius: var(--radius-sm);
+    border: 1px solid var(--border); background: var(--panel-2);
+    color: var(--muted); font-size: 12.5px; font-weight: 600; cursor: pointer;
+  }
+  .seg-btn.active { background: var(--accent-soft); border-color: var(--accent); color: #ff8e82; }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+  .crop-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .crop-item {
+    background: var(--panel-2); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); padding: 7px 9px;
+  }
+  .crop-item .top-row {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 11px; color: var(--muted); margin-bottom: 4px;
+  }
+  .crop-item input[type="number"] { width: 60px; padding: 3px 5px; font-size: 12px; text-align: right; }
+  input[type="range"] { width: 100%; accent-color: var(--accent); height: 22px; }
+
+  /* Buttons */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+    padding: 9px 12px; border-radius: var(--radius-sm);
+    border: 1px solid var(--border); background: var(--panel-2);
+    color: var(--text); font-size: 13px; font-weight: 600;
+    cursor: pointer; user-select: none; transition: background 0.15s;
+  }
+  .btn:hover:not(:disabled) { background: #282e3c; }
+  .btn:active:not(:disabled) { transform: scale(0.98); }
+  .btn:disabled { opacity: 0.42; cursor: not-allowed; }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.primary:hover:not(:disabled) { background: var(--accent-hover); }
+  .btn.success { background: #229a5d; border-color: #229a5d; color: #fff; }
+  .btn.blue { background: var(--blue-soft); border-color: rgba(76,141,255,.45); color: #8cb8ff; }
+  .btn.sm { padding: 6px 10px; font-size: 12px; }
+  .btn.full { width: 100%; }
+  .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  /* Stage & Toolbar */
+  .toolbar {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 8px 12px;
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 8px; flex-wrap: wrap;
+  }
+
+  .tabs {
+    display: flex; gap: 4px; background: var(--panel-2);
+    padding: 3px; border-radius: 8px; border: 1px solid var(--border);
+  }
+  .tab {
+    padding: 5px 10px; border-radius: 6px; border: none;
+    background: transparent; color: var(--muted);
+    font-size: 12px; font-weight: 600; cursor: pointer;
+  }
+  .tab.active { background: var(--panel); color: var(--text); box-shadow: 0 2px 5px rgba(0,0,0,0.3); }
+
+  .bg-switch { display: inline-flex; gap: 4px; align-items: center; }
+  .bg-dot {
+    width: 22px; height: 22px; border-radius: 6px;
+    border: 1.5px solid var(--border); cursor: pointer;
+  }
+  .bg-dot.active { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+  .bg-dot.checker {
+    background-image: linear-gradient(45deg, #2b313e 25%, #161920 25%, #161920 75%, #2b313e 75%);
+    background-size: 8px 8px;
+  }
+  .bg-dot.black { background: #000; }
+  .bg-dot.white { background: #fff; }
+
+  .stage-card {
+    flex: 1;
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: var(--radius);
+    display: flex; flex-direction: column;
+    min-height: 440px; overflow: hidden;
+  }
+
+  .stage-body {
+    flex: 1;
+    position: relative;
+    display: flex; align-items: center; justify-content: center;
+    padding: 12px;
+    overflow: auto;
+    transition: background 0.15s;
+  }
+  .stage-body.bg-checker {
+    background-color: #11141a;
+    background-image:
+      linear-gradient(45deg, #1a1f28 25%, transparent 25%),
+      linear-gradient(-45deg, #1a1f28 25%, transparent 25%),
+      linear-gradient(45deg, transparent 75%, #1a1f28 75%),
+      linear-gradient(-45deg, transparent 75%, #1a1f28 75%);
+    background-size: 18px 18px;
+    background-position: 0 0, 0 9px, 9px -9px, -9px 0;
+  }
+  .stage-body.bg-black { background: #000; }
+  .stage-body.bg-white { background: #fff; }
+
+  .empty-state { text-align: center; max-width: 440px; color: var(--muted); padding: 16px; }
+  .empty-state h2 { color: var(--text); font-size: 17px; margin: 8px 0 6px; }
+  .empty-state p { font-size: 12.5px; margin-bottom: 12px; }
+  .empty-tips {
+    text-align: left; background: var(--panel-2); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); padding: 10px 12px; font-size: 12px;
+    display: flex; flex-direction: column; gap: 5px;
+  }
+
+  .compare-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+    width: 100%; height: 100%; align-items: center;
+  }
+
+  .pane { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; }
+  .pane-label {
+    font-size: 11px; color: var(--muted);
+    background: rgba(15,17,21,0.82); padding: 2px 9px;
+    border-radius: 999px; border: 1px solid var(--border);
+  }
+
+  .canvas-wrap {
+    position: relative; display: inline-block; max-width: 100%; line-height: 0;
+    border-radius: 8px; overflow: hidden;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.4); border: 1px solid var(--border);
+  }
+
+  canvas { max-width: 100%; max-height: 60vh; height: auto; width: auto; display: block; }
+
+  #overlayCanvas {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    pointer-events: none;
+  }
+  #overlayCanvas.brush-active {
+    pointer-events: auto;
+    cursor: crosshair;
+    touch-action: none;
+  }
+
+  /* Brush bar */
+  .brush-bar {
+    display: none; align-items: center; gap: 10px; flex-wrap: wrap;
+    padding: 9px 12px;
+    background: rgba(239, 83, 67, 0.11);
+    border-bottom: 1px solid rgba(239, 83, 67, 0.28);
+    font-size: 12px;
+  }
+  .brush-bar.show { display: flex; }
+
+  /* Blind test */
+  .probe-panel {
+    display: none; background: var(--panel); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 12px;
+  }
+  .probe-panel.show { display: block; }
+  .probe-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+    gap: 8px; margin-top: 8px;
+  }
+  .probe-item {
+    background: var(--panel-2); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); padding: 7px; cursor: pointer; text-align: center;
+  }
+  .probe-item:hover { border-color: var(--accent); }
+  .probe-item img {
+    width: 100%; height: 96px; object-fit: contain;
+    background: #0d0f13; border-radius: 5px; margin-bottom: 5px;
+  }
+  .probe-item .p-name { font-size: 11.5px; font-weight: 600; }
+  .probe-item .p-desc { font-size: 10.5px; color: var(--muted); }
+
+  /* Queue */
+  .queue-bar {
+    display: none; background: var(--panel); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 8px 12px;
+  }
+  .queue-bar.show { display: block; }
+  .queue-list { display: flex; gap: 7px; overflow-x: auto; padding-top: 6px; -webkit-overflow-scrolling: touch; }
+  .q-chip {
+    flex-shrink: 0; display: flex; align-items: center; gap: 6px;
+    padding: 5px 8px; border-radius: 7px; background: var(--panel-2);
+    border: 1px solid var(--border); cursor: pointer; font-size: 11.5px;
+  }
+  .q-chip.active { border-color: var(--accent); background: var(--accent-soft); }
+  .q-chip img { width: 24px; height: 24px; object-fit: cover; border-radius: 4px; }
+
+  .status-footer {
+    padding: 7px 12px; border-top: 1px solid var(--border);
+    background: var(--panel-2); font-size: 11.5px; color: var(--muted);
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  }
+
+  /* Loading overlay for HEIC decoding */
+  .loading-mask {
+    position: fixed; inset: 0; background: rgba(10,12,16,0.78);
+    display: none; place-items: center; z-index: 1100; padding: 20px;
+  }
+  .loading-mask.show { display: grid; }
+  .loading-card {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 20px 24px; text-align: center;
+    max-width: 320px; width: 100%;
+  }
+  .spinner {
+    width: 34px; height: 34px; border: 3px solid var(--border);
+    border-top-color: var(--accent); border-radius: 50%;
+    animation: spin 0.8s linear infinite; margin: 0 auto 12px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Mobile Save Modal (Long-Press to Save to Photos) */
+  .modal-mask {
+    position: fixed; inset: 0; background: rgba(8,10,14,0.84);
+    display: none; align-items: center; justify-content: center;
+    z-index: 1050; padding: 16px;
+  }
+  .modal-mask.show { display: flex; }
+  .modal-box {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 16px; max-width: 440px; width: 100%;
+    max-height: 90dvh; display: flex; flex-direction: column; overflow: hidden;
+  }
+  .modal-head {
+    padding: 12px 16px; border-bottom: 1px solid var(--border);
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 14px; font-weight: 700;
+  }
+  .modal-body {
+    padding: 14px; overflow-y: auto; text-align: center;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .modal-body img {
+    max-width: 100%; max-height: 52dvh; object-fit: contain;
+    border-radius: 8px; border: 1px solid var(--border); background: #0b0d11;
+    margin: 0 auto; -webkit-touch-callout: default;
+  }
+  .save-hint {
+    background: var(--ok-soft); border: 1px solid rgba(52,199,123,.3);
+    color: #9bf3c2; border-radius: 8px; padding: 8px 10px; font-size: 12.5px;
+  }
+
+  .toast {
+    position: fixed; bottom: calc(74px + var(--safe-bottom)); left: 50%;
+    transform: translateX(-50%) translateY(12px);
+    background: #232938; border: 1px solid #3f4a63; color: var(--text);
+    padding: 9px 15px; border-radius: 999px; font-size: 12.5px;
+    box-shadow: 0 10px 28px rgba(0,0,0,0.45);
+    opacity: 0; pointer-events: none; transition: all 0.2s; z-index: 1200;
+    max-width: 90vw; text-align: center;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  details { margin-top: 8px; border-top: 1px solid var(--border); padding-top: 8px; }
+  summary { font-size: 12px; color: var(--muted); cursor: pointer; }
+  .hint-small { font-size: 11.5px; color: var(--muted); line-height: 1.45; }
+
+  /* ==================== MOBILE-FIRST LAYOUT (<= 900px) ==================== */
+  @media (max-width: 900px) {
+    header { padding: 8px 12px; }
+    .brand p, .header-right .pill-hide-sm { display: none; }
+    .brand-icon { width: 30px; height: 30px; font-size: 16px; }
+    .brand h1 { font-size: 14.5px; }
+
+    /* Put stage ON TOP, controls BELOW, with sticky bottom bar */
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      padding: 8px 10px calc(66px + var(--safe-bottom));
+      gap: 8px;
+    }
+
+    .stage-col { order: 1; gap: 8px; }
+    .controls-col { order: 2; overflow: visible; padding-right: 0; gap: 8px; }
+
+    .stage-card { min-height: 36dvh; }
+    .stage-body { padding: 8px; min-height: 32dvh; }
+    canvas { max-height: 38dvh; }
+    .compare-grid { grid-template-columns: 1fr; gap: 8px; }
+    .toolbar { padding: 6px 8px; }
+    .toolbar .desktop-only { display: none; }
+    .empty-state { padding: 10px; }
+    .empty-state h2 { font-size: 15px; }
+    .empty-tips { font-size: 11.5px; }
+
+    /* Mobile Tabbed Control Sheet */
+    .mobile-tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 5px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 4px;
+    }
+    .m-tab {
+      border: none; background: transparent; color: var(--muted);
+      padding: 8px 4px; border-radius: 7px; font-size: 12px; font-weight: 600;
+      cursor: pointer; text-align: center;
+    }
+    .m-tab.active { background: var(--accent-soft); color: #ff8e82; }
+
+    .controls-col .card[data-mtab] { display: none; }
+    .controls-col .card[data-mtab].m-active { display: block; }
+
+    /* Sticky thumb-zone bottom bar */
+    .mobile-bottom-bar {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      position: fixed;
+      left: 0; right: 0; bottom: 0;
+      background: rgba(23, 26, 33, 0.96);
+      backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border);
+      padding: 8px 10px calc(8px + var(--safe-bottom));
+      z-index: 900;
+    }
+    .mobile-bottom-bar .btn {
+      padding: 9px 4px;
+      font-size: 12px;
+      flex-direction: row;
+      white-space: nowrap;
+    }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="brand-icon">🍅</div>
+    <div>
+      <h1>番茄图工坊 · 手机/电脑通用</h1>
+      <p>小番茄还原 · HEIC / WebP / AVIF / .image 全格式修复 · 抖音去水印</p>
+    </div>
+  </div>
+  <div class="header-right">
+    <span class="pill ok pill-hide-sm">🔒 本地处理</span>
+    <div class="bg-switch" title="切换背景底色（黑/白底可直接看幻影坦克）">
+      <button class="bg-dot checker active" data-bg="bg-checker" title="透明棋盘格"></button>
+      <button class="bg-dot black" data-bg="bg-black" title="纯黑底（幻影坦克）"></button>
+      <button class="bg-dot white" data-bg="bg-white" title="纯白底（幻影坦克）"></button>
+    </div>
+  </div>
+</header>
+
+<div class="app-shell">
+  <!-- 左侧（电脑） / 下方选项卡（手机） 控制区 -->
+  <aside class="controls-col">
+    <!-- 手机端功能切换条 -->
+    <div class="mobile-tabs" id="mobileTabs">
+      <button class="m-tab active" data-target="restore">🔓 还原</button>
+      <button class="m-tab" data-target="crop">✂️ 水印条</button>
+      <button class="m-tab" data-target="import">📷 选图/诊断</button>
+      <button class="m-tab" data-target="export">💾 保存/格式</button>
+    </div>
+
+    <!-- Step 1: 导入 & 诊断 -->
+    <section class="card" data-mtab="import">
+      <div class="card-title">
+        <span><span class="step-num">1</span>导入图片（全格式支持）</span>
+        <button class="btn sm" id="btnPaste" title="粘贴剪贴板图片">📋 粘贴</button>
+      </div>
+
+      <div class="dropzone" id="dropzone">
+        <div class="main-txt">点击选择或拖拽图片到这里</div>
+        <div class="sub-txt">全兼容 HEIC / WebP / AVIF / PNG / JPG / 抖音 .image</div>
+      </div>
+
+      <div class="pick-row">
+        <button class="btn sm primary" id="btnPickGallery">📷 相册选图</button>
+        <button class="btn sm" id="btnPickAny">📁 选文件(.image/HEIC)</button>
+      </div>
+      <!-- 两个隐藏 input：一个直通手机相册，一个不限后缀方便选 .image / 下载文件夹里的文件 -->
+      <input type="file" id="fileInputGallery" accept="image/*,.heic,.heif,.webp,.avif" multiple style="display:none">
+      <input type="file" id="fileInputAny" multiple style="display:none">
+
+      <div class="diag-box" id="diagBox">
+        <div class="diag-row"><span>文件名</span><span id="diagName">-</span></div>
+        <div class="diag-row"><span>真实编码</span><span id="diagRealFmt">-</span></div>
+        <div class="diag-row"><span>原始尺寸</span><span id="diagSize">-</span></div>
+        <div class="diag-row"><span>处理后尺寸</span><span id="diagOutSize">-</span></div>
+        <div class="diag-tip" id="diagTip"></div>
+      </div>
+    </section>
+
+    <!-- Step 2: 还原算法 -->
+    <section class="card m-active" data-mtab="restore">
+      <div class="card-title">
+        <span><span class="step-num">2</span>混淆算法与参数</span>
+        <button class="btn sm blue" id="btnProbe" disabled>🔍 一键盲测</button>
+      </div>
+
+      <div class="field">
+        <label>处理模式</label>
+        <select id="modeSelect">
+          <option value="gilbert">小番茄混淆（Gilbert 曲线 · 最常用）</option>
+          <option value="picencrypt_row">PicEncrypt 行像素混淆（Logistic 混沌）</option>
+          <option value="picencrypt_pixel">PicEncrypt 逐像素混淆（全局混沌）</option>
+          <option value="block">方块拼图混淆（网格置乱）</option>
+          <option value="convert_only">仅转标准格式 / 去水印（不解混淆）</option>
+        </select>
+      </div>
+
+      <div class="field" id="dirField">
+        <label>操作方向</label>
+        <div class="seg-group">
+          <button class="seg-btn active" data-dir="decrypt" id="btnDirDecrypt">🔓 解混淆（还原）</button>
+          <button class="seg-btn" data-dir="encrypt" id="btnDirEncrypt">🔒 混淆（加密）</button>
+        </div>
+      </div>
+
+      <div id="paramsGilbert">
+        <div class="grid-2">
+          <div class="field">
+            <label>混淆次数</label>
+            <input type="number" id="gilbertTimes" value="1" min="1" max="20" step="1">
+          </div>
+          <div class="field">
+            <label>密钥系数 (默认 1)</label>
+            <input type="number" id="gilbertKey" value="1" step="0.1">
+          </div>
+        </div>
+        <details>
+          <summary>高级兼容选项（魔改小番茄版本）</summary>
+          <div class="field" style="margin-top:8px;">
+            <label>曲线取整方式</label>
+            <select id="gilbertVariant">
+              <option value="floor">标准小番茄 (Math.floor · 推荐)</option>
+              <option value="trunc">变体版本 (Math.trunc)</option>
+            </select>
+          </div>
+        </details>
+      </div>
+
+      <div id="paramsPicEncrypt" style="display:none;">
+        <div class="field">
+          <label>混沌密钥 (0 ~ 1 小数，默认 0.666)</label>
+          <input type="number" id="peKey" value="0.666" min="0.0001" max="0.9999" step="0.001">
+        </div>
+      </div>
+
+      <div id="paramsBlock" style="display:none;">
+        <div class="grid-2">
+          <div class="field">
+            <label>分块行列数 (N×N)</label>
+            <input type="number" id="blockGrid" value="8" min="2" max="64" step="1">
+          </div>
+          <div class="field">
+            <label>数字种子密钥</label>
+            <input type="number" id="blockSeed" value="12345" step="1">
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Step 3: 还原前裁剪水印条 -->
+    <section class="card" data-mtab="crop">
+      <div class="card-title">
+        <span><span class="step-num">3</span>还原前裁掉黑边/水印条</span>
+        <button class="btn sm" id="btnAutoTrim" disabled>✨ 自动检边</button>
+      </div>
+      <div class="hint-small" style="margin-bottom:8px;">
+        若抖音在图片底部拼了水印栏或截图有黑边，在此裁掉边缘，上方画面会<b>实时变清晰</b>。
+      </div>
+
+      <div class="crop-grid">
+        <div class="crop-item">
+          <div class="top-row"><span>上裁剪</span><input type="number" id="cropTop" value="0" min="0" max="1000"></div>
+          <input type="range" id="cropTopRange" value="0" min="0" max="300">
+        </div>
+        <div class="crop-item">
+          <div class="top-row"><span>下裁剪</span><input type="number" id="cropBottom" value="0" min="0" max="1000"></div>
+          <input type="range" id="cropBottomRange" value="0" min="0" max="300">
+        </div>
+        <div class="crop-item">
+          <div class="top-row"><span>左裁剪</span><input type="number" id="cropLeft" value="0" min="0" max="1000"></div>
+          <input type="range" id="cropLeftRange" value="0" min="0" max="300">
+        </div>
+        <div class="crop-item">
+          <div class="top-row"><span>右裁剪</span><input type="number" id="cropRight" value="0" min="0" max="1000"></div>
+          <input type="range" id="cropRightRange" value="0" min="0" max="300">
+        </div>
+      </div>
+      <div class="btn-row" style="margin-top:8px;">
+        <button class="btn sm full" id="btnResetCrop" disabled>重置裁剪为 0</button>
+      </div>
+    </section>
+
+    <!-- Step 4: 导出 -->
+    <section class="card" data-mtab="export">
+      <div class="card-title">
+        <span><span class="step-num">4</span>保存到相册 / 转标准格式</span>
+      </div>
+      <div class="grid-2" style="margin-bottom:10px;">
+        <div class="field" style="margin:0;">
+          <label>导出格式</label>
+          <select id="exportFormat">
+            <option value="image/png">PNG（无损 · 推荐）</option>
+            <option value="image/jpeg">JPG（体积小 · 通用）</option>
+          </select>
+        </div>
+        <div class="field" style="margin:0;">
+          <label>JPG 质量</label>
+          <input type="number" id="exportQuality" value="95" min="50" max="100">
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn primary full" id="btnDownloadResult" disabled>💾 保存还原结果（手机支持长按存相册）</button>
+        <button class="btn full" id="btnDownloadCleanSrc" disabled>🔄 仅转标准 PNG/JPG（给外部小番茄用）</button>
+        <button class="btn success full" id="btnBatchExport" style="display:none;">📦 批量导出队列中全部图片</button>
+      </div>
+    </section>
+  </aside>
+
+  <!-- 右侧（电脑） / 顶部（手机） 预览区 -->
+  <section class="stage-col">
+    <!-- 批量队列 -->
+    <div class="queue-bar" id="queueBar">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <span style="font-size:12px;font-weight:700;">已导入队列（<span id="queueCount">0</span> 张）</span>
+        <button class="btn sm" id="btnClearQueue">清空</button>
+      </div>
+      <div class="queue-list" id="queueList"></div>
+    </div>
+
+    <!-- 视图与工具栏 -->
+    <div class="toolbar">
+      <div class="tabs">
+        <button class="tab active" data-view="result">看结果</button>
+        <button class="tab" data-view="split">对比</button>
+        <button class="tab" data-view="source">看原图</button>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn sm" id="btnToggleBrush" disabled>🪄 涂抹去水印</button>
+        <button class="btn sm desktop-only" id="btnCopyResult" disabled>📋 复制</button>
+        <button class="btn sm" id="btnSwapToInput" disabled title="将当前结果作为新原图继续处理">↩️ 二次处理</button>
+      </div>
+    </div>
+
+    <!-- 盲测候选区 -->
+    <div class="probe-panel" id="probePanel">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <span style="font-size:12.5px;font-weight:700;">🔍 盲测结果 — 点击最清晰的一张直接应用</span>
+        <button class="btn sm" id="btnCloseProbe">关闭</button>
+      </div>
+      <div class="probe-grid" id="probeGrid"></div>
+    </div>
+
+    <!-- 主预览画布 -->
+    <div class="stage-card">
+      <div class="brush-bar" id="brushBar">
+        <span style="font-weight:700;color:#ff8e82;">🪄 手指/鼠标涂抹水印自动修补</span>
+        <label style="display:inline-flex;align-items:center;gap:6px;">
+          大小 <input type="range" id="brushSize" min="8" max="90" value="30" style="width:82px;">
+          <span id="brushSizeVal">30</span>
+        </label>
+        <button class="btn sm" id="btnBrushUndo" disabled>↶ 撤销</button>
+        <button class="btn sm" id="btnBrushReset" disabled>重置</button>
+        <button class="btn sm primary" id="btnBrushDone">完成</button>
+      </div>
+
+      <div class="stage-body bg-checker" id="stageBody">
+        <div class="empty-state" id="emptyState">
+          <div style="font-size:40px;">🍅</div>
+          <h2>导入抖音图片，自动修复格式并还原</h2>
+          <p>支持 <b>HEIC / WebP / AVIF / PNG / JPG / .image</b></p>
+          <div class="btn-row" style="justify-content:center;margin-bottom:12px;">
+            <button class="btn primary" id="btnEmptyGallery">📷 从相册选图</button>
+            <button class="btn" id="btnEmptyAny">📁 选文件 (.image / HEIC)</button>
+          </div>
+          <div class="empty-tips">
+            <div>✅ <b>HEIC / WebP / .image 全覆盖</b>：苹果 HEIC、抖音 WebP 与异常后缀自动解码转标准图。</div>
+            <div>✅ <b>角标水印</b>：还原后点 <b>🪄 涂抹去水印</b> 用手指涂掉即可。</div>
+            <div>✅ <b>底部水印条</b>：切到 <b>✂️ 水印条</b> 裁掉底边即可瞬间清晰。</div>
+          </div>
+        </div>
+
+        <div class="compare-grid" id="compareGrid" style="display:none;">
+          <div class="pane" id="paneSource">
+            <div class="pane-label" id="labelSource">原图</div>
+            <div class="canvas-wrap">
+              <canvas id="srcCanvas"></canvas>
+            </div>
+          </div>
+          <div class="pane" id="paneResult">
+            <div class="pane-label" id="labelResult">还原结果</div>
+            <div class="canvas-wrap">
+              <canvas id="outCanvas"></canvas>
+              <canvas id="overlayCanvas"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="status-footer">
+        <span id="statusText">等待导入图片...</span>
+        <span id="perfText">本地运算</span>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- 手机底部固定快捷栏 -->
+<nav class="mobile-bottom-bar">
+  <button class="btn primary" id="mBtnPick">📷 选图</button>
+  <button class="btn blue" id="mBtnProbe" disabled>🔍 盲测</button>
+  <button class="btn" id="mBtnBrush" disabled>🪄 去水印</button>
+  <button class="btn success" id="mBtnSave" disabled>💾 保存</button>
+</nav>
+
+<!-- HEIC 解码加载遮罩 -->
+<div class="loading-mask" id="loadingMask">
+  <div class="loading-card">
+    <div class="spinner"></div>
+    <div id="loadingText" style="font-size:13px;font-weight:600;">正在解码 HEIC 图片...</div>
+    <div style="font-size:11.5px;color:var(--muted);margin-top:6px;">首次加载 HEIC 解码模块可能需要几秒钟</div>
+  </div>
+</div>
+
+<!-- 手机保存图片弹窗（兼容 iOS Safari / 微信 / 安卓相册） -->
+<div class="modal-mask" id="saveModal">
+  <div class="modal-box">
+    <div class="modal-head">
+      <span id="saveModalTitle">保存图片到手机</span>
+      <button class="btn sm" id="btnCloseSaveModal">关闭</button>
+    </div>
+    <div class="modal-body">
+      <div class="save-hint">👇 <b>手机用户推荐</b>：直接<b>长按下方图片</b> → 选择「存储到照片 / 保存图片」</div>
+      <img id="savePreviewImg" alt="导出预览">
+      <div class="btn-row">
+        <button class="btn primary full" id="btnNativeShare" style="display:none;">📤 调用系统分享 / 存到相册</button>
+        <button class="btn full" id="btnForceDownload">⬇️ 直接下载文件</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  const isMobile = () => window.matchMedia('(max-width: 900px)').matches;
+
+  const state = {
+    queue: [],
+    activeIdx: -1,
+    direction: 'decrypt',
+    viewMode: isMobile() ? 'result' : 'split',
+    brushActive: false,
+    brushHistory: [],
+    curveCache: new Map(),
+    isPainting: false,
+    paintMask: null,
+    paintBounds: null,
+    renderTimer: null,
+    heicLoaderPromise: null,
+    pendingSaveBlob: null,
+    pendingSaveName: 'result.png',
+    pendingSaveUrl: null
+  };
+
+  const $ = id => document.getElementById(id);
+  const els = {
+    dropzone: $('dropzone'),
+    fileInputGallery: $('fileInputGallery'),
+    fileInputAny: $('fileInputAny'),
+    btnPickGallery: $('btnPickGallery'),
+    btnPickAny: $('btnPickAny'),
+    btnEmptyGallery: $('btnEmptyGallery'),
+    btnEmptyAny: $('btnEmptyAny'),
+    btnPaste: $('btnPaste'),
+    diagBox: $('diagBox'),
+    diagName: $('diagName'),
+    diagRealFmt: $('diagRealFmt'),
+    diagSize: $('diagSize'),
+    diagOutSize: $('diagOutSize'),
+    diagTip: $('diagTip'),
+    modeSelect: $('modeSelect'),
+    dirField: $('dirField'),
+    btnDirDecrypt: $('btnDirDecrypt'),
+    btnDirEncrypt: $('btnDirEncrypt'),
+    paramsGilbert: $('paramsGilbert'),
+    paramsPicEncrypt: $('paramsPicEncrypt'),
+    paramsBlock: $('paramsBlock'),
+    gilbertTimes: $('gilbertTimes'),
+    gilbertKey: $('gilbertKey'),
+    gilbertVariant: $('gilbertVariant'),
+    peKey: $('peKey'),
+    blockGrid: $('blockGrid'),
+    blockSeed: $('blockSeed'),
+    cropTop: $('cropTop'), cropTopRange: $('cropTopRange'),
+    cropBottom: $('cropBottom'), cropBottomRange: $('cropBottomRange'),
+    cropLeft: $('cropLeft'), cropLeftRange: $('cropLeftRange'),
+    cropRight: $('cropRight'), cropRightRange: $('cropRightRange'),
+    btnAutoTrim: $('btnAutoTrim'),
+    btnResetCrop: $('btnResetCrop'),
+    exportFormat: $('exportFormat'),
+    exportQuality: $('exportQuality'),
+    btnDownloadResult: $('btnDownloadResult'),
+    btnDownloadCleanSrc: $('btnDownloadCleanSrc'),
+    btnBatchExport: $('btnBatchExport'),
+    queueBar: $('queueBar'),
+    queueCount: $('queueCount'),
+    queueList: $('queueList'),
+    btnClearQueue: $('btnClearQueue'),
+    btnProbe: $('btnProbe'),
+    probePanel: $('probePanel'),
+    probeGrid: $('probeGrid'),
+    btnCloseProbe: $('btnCloseProbe'),
+    btnToggleBrush: $('btnToggleBrush'),
+    btnCopyResult: $('btnCopyResult'),
+    btnSwapToInput: $('btnSwapToInput'),
+    brushBar: $('brushBar'),
+    brushSize: $('brushSize'),
+    brushSizeVal: $('brushSizeVal'),
+    btnBrushUndo: $('btnBrushUndo'),
+    btnBrushReset: $('btnBrushReset'),
+    btnBrushDone: $('btnBrushDone'),
+    stageBody: $('stageBody'),
+    emptyState: $('emptyState'),
+    compareGrid: $('compareGrid'),
+    paneSource: $('paneSource'),
+    paneResult: $('paneResult'),
+    labelSource: $('labelSource'),
+    labelResult: $('labelResult'),
+    srcCanvas: $('srcCanvas'),
+    outCanvas: $('outCanvas'),
+    overlayCanvas: $('overlayCanvas'),
+    statusText: $('statusText'),
+    perfText: $('perfText'),
+    mBtnPick: $('mBtnPick'),
+    mBtnProbe: $('mBtnProbe'),
+    mBtnBrush: $('mBtnBrush'),
+    mBtnSave: $('mBtnSave'),
+    loadingMask: $('loadingMask'),
+    loadingText: $('loadingText'),
+    saveModal: $('saveModal'),
+    saveModalTitle: $('saveModalTitle'),
+    savePreviewImg: $('savePreviewImg'),
+    btnCloseSaveModal: $('btnCloseSaveModal'),
+    btnNativeShare: $('btnNativeShare'),
+    btnForceDownload: $('btnForceDownload'),
+    toast: $('toast')
+  };
+
+  let toastTimer = null;
+  function showToast(msg) {
+    els.toast.textContent = msg;
+    els.toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => els.toast.classList.remove('show'), 2600);
+  }
+
+  function setLoading(show, text) {
+    if (text) els.loadingText.textContent = text;
+    els.loadingMask.classList.toggle('show', show);
+  }
+
+  // ==================== 1. 全格式二进制头识别 + HEIC 动态解码 ====================
+  function detectImageMagic(buf) {
+    const b = new Uint8Array(buf.slice(0, 24));
+    if (b.length < 4) return { fmt: '未知', mime: 'application/octet-stream', standard: false, isHeic: false };
+    if (b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4E && b[3] === 0x47)
+      return { fmt: 'PNG', mime: 'image/png', standard: true, isHeic: false };
+    if (b[0] === 0xFF && b[1] === 0xD8 && b[2] === 0xFF)
+      return { fmt: 'JPEG', mime: 'image/jpeg', standard: true, isHeic: false };
+    if (b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46 &&
+        b[8] === 0x57 && b[9] === 0x45 && b[10] === 0x42 && b[11] === 0x50)
+      return { fmt: 'WebP', mime: 'image/webp', standard: false, isHeic: false };
+    if (b[0] === 0x47 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x38)
+      return { fmt: 'GIF', mime: 'image/gif', standard: true, isHeic: false };
+    if (b[0] === 0x42 && b[1] === 0x4D)
+      return { fmt: 'BMP', mime: 'image/bmp', standard: false, isHeic: false };
+    if ((b[0] === 0x49 && b[1] === 0x49 && b[2] === 0x2A && b[3] === 0x00) ||
+        (b[0] === 0x4D && b[1] === 0x4D && b[2] === 0x00 && b[3] === 0x2A))
+      return { fmt: 'TIFF', mime: 'image/tiff', standard: false, isHeic: false };
+    // ISO BMFF (AVIF / HEIC / HEIF): ....ftyp
+    if (b.length >= 12 && b[4] === 0x66 && b[5] === 0x74 && b[6] === 0x79 && b[7] === 0x70) {
+      const brand = String.fromCharCode(b[8], b[9], b[10], b[11]).toLowerCase();
+      if (brand.includes('avif') || brand.includes('avis'))
+        return { fmt: 'AVIF', mime: 'image/avif', standard: false, isHeic: false };
+      if (['heic', 'heix', 'hevc', 'hevx', 'heim', 'heis', 'hevm', 'hevs', 'mif1', 'msf1'].includes(brand))
+        return { fmt: 'HEIC/HEIF', mime: 'image/heic', standard: false, isHeic: true };
+      return { fmt: `HEIF(${brand})`, mime: 'image/heic', standard: false, isHeic: true };
+    }
+    return { fmt: '未知/自定义', mime: '', standard: false, isHeic: false };
+  }
+
+  function loadScriptWithTimeout(url, timeoutMs = 12000) {
+    return new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      let done = false;
+      const timer = setTimeout(() => {
+        if (!done) { done = true; s.remove(); reject(new Error('timeout')); }
+      }, timeoutMs);
+      s.src = url;
+      s.onload = () => { if (!done) { done = true; clearTimeout(timer); resolve(); } };
+      s.onerror = () => { if (!done) { done = true; clearTimeout(timer); s.remove(); reject(new Error('load failed')); } };
+      document.head.appendChild(s);
+    });
+  }
+
+  async function ensureHeic2Any() {
+    if (typeof window.heic2any === 'function') return window.heic2any;
+    if (state.heicLoaderPromise) return state.heicLoaderPromise;
+
+    const sources = [
+      './heic2any.min.js',
+      'https://fastly.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js',
+      'https://registry.npmmirror.com/heic2any/0.0.4/files/dist/heic2any.min.js',
+      'https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js',
+      'https://unpkg.com/heic2any@0.0.4/dist/heic2any.min.js'
+    ];
+
+    state.heicLoaderPromise = (async () => {
+      for (const url of sources) {
+        try {
+          await loadScriptWithTimeout(url, url.startsWith('./') ? 1500 : 12000);
+          if (typeof window.heic2any === 'function') return window.heic2any;
+        } catch (_) { /* try next mirror */ }
+      }
+      state.heicLoaderPromise = null;
+      throw new Error('HEIC 解码组件加载失败（需要联网加载一次，或直接用 iPhone Safari 打开原生解码）');
+    })();
+
+    return state.heicLoaderPromise;
+  }
+
+  async function nativeDecodeBlob(blob) {
+    if (typeof createImageBitmap === 'function') {
+      try {
+        return await createImageBitmap(blob);
+      } catch (_) { /* fallback to Image */ }
+    }
+    return await new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(blob);
+      const img = new Image();
+      img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('native decode failed')); };
+      img.src = url;
+    });
+  }
+
+  async function decodeFileToBitmap(file) {
+    const buf = await file.arrayBuffer();
+    const magic = detectImageMagic(buf);
+    const fixedBlob = new Blob([buf], { type: magic.mime || file.type || 'image/png' });
+
+    // 1. 优先尝试浏览器/WebView原生解码
+    try {
+      const bitmap = await nativeDecodeBlob(fixedBlob);
+      return { bitmap, magic, decodedViaHeicJs: false };
+    } catch (_) {
+      const lowerName = (file.name || '').toLowerCase();
+      const maybeHeic = magic.isHeic || lowerName.endsWith('.heic') || lowerName.endsWith('.heif') || lowerName.endsWith('.image');
+
+      // 2. 安卓 APK 内置原生硬解（完全离线，调用 Android ImageDecoder）
+      if (maybeHeic && window.AndroidBridge && typeof window.AndroidBridge.decodeImageToPngBase64 === 'function') {
+        setLoading(true, '正在调用安卓系统原生硬解 HEIC...');
+        try {
+          const b64 = arrayBufferToBase64(buf);
+          const pngB64 = window.AndroidBridge.decodeImageToPngBase64(b64);
+          if (pngB64 && !pngB64.startsWith('ERR:')) {
+            const pngBytes = base64ToUint8Array(pngB64);
+            const pngBlob = new Blob([pngBytes], { type: 'image/png' });
+            const bitmap = await nativeDecodeBlob(pngBlob);
+            return { bitmap, magic: { ...magic, fmt: 'HEIC (安卓硬解)' }, decodedViaHeicJs: false };
+          }
+        } finally {
+          setLoading(false);
+        }
+      }
+
+      // 3. 网页/低版本系统回退到 heic2any (libheif WASM) 软解码
+      if (maybeHeic) {
+        setLoading(true, '检测到 HEIC 编码，正在软解码（无损转 PNG）...');
+        try {
+          const heic2any = await ensureHeic2Any();
+          const heicBlob = new Blob([buf], { type: 'image/heic' });
+          const converted = await heic2any({ blob: heicBlob, toType: 'image/png' });
+          const pngBlob = Array.isArray(converted) ? converted[0] : converted;
+          const bitmap = await nativeDecodeBlob(pngBlob);
+          return { bitmap, magic: { ...magic, fmt: 'HEIC/HEIF' }, decodedViaHeicJs: true };
+        } finally {
+          setLoading(false);
+        }
+      }
+      throw new Error(`无法解码该文件（检测到真实格式：${magic.fmt}），请确认文件未损坏。`);
+    }
+  }
+
+  function arrayBufferToBase64(buffer) {
+    const bytes = new Uint8Array(buffer);
+    let binary = '';
+    const chunk = 0x8000;
+    for (let i = 0; i < bytes.length; i += chunk) {
+      binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+    }
+    return btoa(binary);
+  }
+
+  function base64ToUint8Array(b64) {
+    const bin = atob(b64);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+
+  // ==================== 2. 核心混淆与还原算法 ====================
+  function getGilbertCurve(width, height, useTrunc = false) {
+    const cacheKey = `${width}x${height}_${useTrunc ? 't' : 'f'}`;
+    if (state.curveCache.has(cacheKey)) return state.curveCache.get(cacheKey);
+
+    const total = width * height;
+    const indices = new Uint32Array(total);
+    let ptr = 0;
+
+    function generate2d(x, y, ax, ay, bx, by) {
+      const w = Math.abs(ax + ay);
+      const h = Math.abs(bx + by);
+      const dax = Math.sign(ax), day = Math.sign(ay);
+      const dbx = Math.sign(bx), dby = Math.sign(by);
+
+      if (h === 1) {
+        for (let i = 0; i < w; i++) {
+          indices[ptr++] = y * width + x;
+          x += dax; y += day;
+        }
+        return;
+      }
+      if (w === 1) {
+        for (let i = 0; i < h; i++) {
+          indices[ptr++] = y * width + x;
+          x += dbx; y += dby;
+        }
+        return;
+      }
+
+      let ax2 = useTrunc ? Math.trunc(ax / 2) : Math.floor(ax / 2);
+      let ay2 = useTrunc ? Math.trunc(ay / 2) : Math.floor(ay / 2);
+      let bx2 = useTrunc ? Math.trunc(bx / 2) : Math.floor(bx / 2);
+      let by2 = useTrunc ? Math.trunc(by / 2) : Math.floor(by / 2);
+      const w2 = Math.abs(ax2 + ay2);
+      const h2 = Math.abs(bx2 + by2);
+
+      if (2 * w > 3 * h) {
+        if ((w2 & 1) && (w > 2)) { ax2 += dax; ay2 += day; }
+        generate2d(x, y, ax2, ay2, bx, by);
+        generate2d(x + ax2, y + ay2, ax - ax2, ay - ay2, bx, by);
+      } else {
+        if ((h2 & 1) && (h > 2)) { bx2 += dbx; by2 += dby; }
+        generate2d(x, y, bx2, by2, ax2, ay2);
+        generate2d(x + bx2, y + by2, ax, ay, bx - bx2, by - by2);
+        generate2d(
+          x + (ax - dax) + (bx2 - dbx),
+          y + (ay - day) + (by2 - dby),
+          -bx2, -by2, -(ax - ax2), -(ay - ay2)
+        );
+      }
+    }
+
+    if (width >= height) generate2d(0, 0, width, 0, 0, height);
+    else generate2d(0, 0, 0, height, width, 0);
+
+    if (state.curveCache.size > 4) {
+      state.curveCache.delete(state.curveCache.keys().next().value);
+    }
+    state.curveCache.set(cacheKey, indices);
+    return indices;
+  }
+
+  function processGilbert(srcImageData, { direction, times = 1, key = 1, useTrunc = false }) {
+    const { width, height } = srcImageData;
+    const total = width * height;
+    const curve = getGilbertCurve(width, height, useTrunc);
+    const phi = (Math.sqrt(5) - 1) / 2;
+    const k = Number.isFinite(key) && key !== 0 ? key : 1;
+    const singleOffset = ((Math.round(phi * total * k) % total) + total) % total;
+    const totalOffset = (singleOffset * Math.max(1, Math.round(times))) % total;
+
+    const dstImageData = new ImageData(width, height);
+    const src32 = new Uint32Array(srcImageData.data.buffer);
+    const dst32 = new Uint32Array(dstImageData.data.buffer);
+
+    if (direction === 'encrypt') {
+      for (let i = 0; i < total; i++) {
+        let j = i + totalOffset;
+        if (j >= total) j -= total;
+        dst32[curve[j]] = src32[curve[i]];
+      }
+    } else {
+      for (let i = 0; i < total; i++) {
+        let j = i + totalOffset;
+        if (j >= total) j -= total;
+        dst32[curve[i]] = src32[curve[j]];
+      }
+    }
+    return dstImageData;
+  }
+
+  function logisticPerm(len, xRef) {
+    const vals = new Float64Array(len);
+    let x = xRef.x;
+    for (let i = 0; i < len; i++) {
+      x = 3.9999999 * x * (1 - x);
+      vals[i] = x;
+    }
+    xRef.x = x;
+    const idx = new Uint32Array(len);
+    for (let i = 0; i < len; i++) idx[i] = i;
+    idx.sort((a, b) => vals[a] - vals[b]);
+    return idx;
+  }
+
+  function processPicEncryptRow(srcImageData, { direction, key = 0.666 }) {
+    const { width, height } = srcImageData;
+    const dstImageData = new ImageData(width, height);
+    const src32 = new Uint32Array(srcImageData.data.buffer);
+    const dst32 = new Uint32Array(dstImageData.data.buffer);
+    let xVal = Number(key);
+    if (!Number.isFinite(xVal) || xVal <= 0 || xVal >= 1) xVal = 0.666;
+    const xRef = { x: xVal };
+
+    for (let y = 0; y < height; y++) {
+      const perm = logisticPerm(width, xRef);
+      const rowOff = y * width;
+      if (direction === 'encrypt') {
+        for (let x = 0; x < width; x++) dst32[rowOff + x] = src32[rowOff + perm[x]];
+      } else {
+        for (let x = 0; x < width; x++) dst32[rowOff + perm[x]] = src32[rowOff + x];
+      }
+    }
+    return dstImageData;
+  }
+
+  function processPicEncryptPixel(srcImageData, { direction, key = 0.666 }) {
+    const { width, height } = srcImageData;
+    const dstImageData = new ImageData(width, height);
+    const src32 = new Uint32Array(srcImageData.data.buffer);
+    const dst32 = new Uint32Array(dstImageData.data.buffer);
+    let xVal = Number(key);
+    if (!Number.isFinite(xVal) || xVal <= 0 || xVal >= 1) xVal = 0.666;
+    const xRef = { x: xVal };
+
+    const rowPerm = logisticPerm(height, xRef);
+    const colPerm = logisticPerm(width, xRef);
+
+    if (direction === 'encrypt') {
+      for (let y = 0; y < height; y++) {
+        const sy = rowPerm[y] * width, dy = y * width;
+        for (let x = 0; x < width; x++) dst32[dy + x] = src32[sy + colPerm[x]];
+      }
+    } else {
+      for (let y = 0; y < height; y++) {
+        const dy = rowPerm[y] * width, sy = y * width;
+        for (let x = 0; x < width; x++) dst32[dy + colPerm[x]] = src32[sy + x];
+      }
+    }
+    return dstImageData;
+  }
+
+  function mulberry32(seed) {
+    let a = seed >>> 0;
+    return () => {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function processBlock(srcImageData, { direction, grid = 8, seed = 12345 }) {
+    const { width, height } = srcImageData;
+    const n = Math.max(2, Math.min(64, Math.round(grid)));
+    const bw = Math.floor(width / n), bh = Math.floor(height / n);
+    if (bw < 1 || bh < 1) return new ImageData(new Uint8ClampedArray(srcImageData.data), width, height);
+
+    const dstImageData = new ImageData(new Uint8ClampedArray(srcImageData.data), width, height);
+    const src32 = new Uint32Array(srcImageData.data.buffer);
+    const dst32 = new Uint32Array(dstImageData.data.buffer);
+
+    const count = n * n;
+    const perm = Array.from({ length: count }, (_, i) => i);
+    const rand = mulberry32(Math.round(seed));
+    for (let i = count - 1; i > 0; i--) {
+      const j = Math.floor(rand() * (i + 1));
+      [perm[i], perm[j]] = [perm[j], perm[i]];
+    }
+
+    for (let idx = 0; idx < count; idx++) {
+      const srcBlock = direction === 'encrypt' ? idx : perm[idx];
+      const dstBlock = direction === 'encrypt' ? perm[idx] : idx;
+      const sx0 = (srcBlock % n) * bw, sy0 = Math.floor(srcBlock / n) * bh;
+      const dx0 = (dstBlock % n) * bw, dy0 = Math.floor(dstBlock / n) * bh;
+      for (let y = 0; y < bh; y++) {
+        const sRow = (sy0 + y) * width + sx0;
+        const dRow = (dy0 + y) * width + dx0;
+        for (let x = 0; x < bw; x++) dst32[dRow + x] = src32[sRow + x];
+      }
+    }
+    return dstImageData;
+  }
+
+  function runTransform(srcImageData, options) {
+    switch (options.mode) {
+      case 'gilbert': return processGilbert(srcImageData, options);
+      case 'picencrypt_row': return processPicEncryptRow(srcImageData, options);
+      case 'picencrypt_pixel': return processPicEncryptPixel(srcImageData, options);
+      case 'block': return processBlock(srcImageData, options);
+      case 'convert_only':
+      default:
+        return new ImageData(new Uint8ClampedArray(srcImageData.data), srcImageData.width, srcImageData.height);
+    }
+  }
+
+  function getCurrentOptions() {
+    return {
+      mode: els.modeSelect.value,
+      direction: state.direction,
+      times: Math.max(1, parseInt(els.gilbertTimes.value, 10) || 1),
+      key: els.modeSelect.value === 'gilbert'
+        ? (parseFloat(els.gilbertKey.value) || 1)
+        : (parseFloat(els.peKey.value) || 0.666),
+      useTrunc: els.gilbertVariant.value === 'trunc',
+      grid: parseInt(els.blockGrid.value, 10) || 8,
+      seed: parseInt(els.blockSeed.value, 10) || 12345
+    };
+  }
+
+  // ==================== 3. 裁剪与自动检测水印条 ====================
+  function getCropValues(w, h) {
+    const t = Math.max(0, Math.min(h - 2, parseInt(els.cropTop.value, 10) || 0));
+    const b = Math.max(0, Math.min(h - t - 2, parseInt(els.cropBottom.value, 10) || 0));
+    const l = Math.max(0, Math.min(w - 2, parseInt(els.cropLeft.value, 10) || 0));
+    const r = Math.max(0, Math.min(w - l - 2, parseInt(els.cropRight.value, 10) || 0));
+    return { top: t, bottom: b, left: l, right: r, cw: w - l - r, ch: h - t - b };
+  }
+
+  function setCropValues(t, b, l, r) {
+    els.cropTop.value = els.cropTopRange.value = t;
+    els.cropBottom.value = els.cropBottomRange.value = b;
+    els.cropLeft.value = els.cropLeftRange.value = l;
+    els.cropRight.value = els.cropRightRange.value = r;
+  }
+
+  function autoDetectBars() {
+    const item = state.queue[state.activeIdx];
+    if (!item) return;
+
+    const tmp = document.createElement('canvas');
+    tmp.width = item.width; tmp.height = item.height;
+    const ctx = tmp.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(item.bitmap, 0, 0);
+    const { data, width: w, height: h } = ctx.getImageData(0, 0, item.width, item.height);
+
+    function isUniformRow(y) {
+      const step = Math.max(1, Math.floor(w / 120));
+      const p0 = (y * w + Math.min(2, w - 1)) * 4;
+      const r0 = data[p0], g0 = data[p0 + 1], b0 = data[p0 + 2];
+      let match = 0, total = 0;
+      for (let x = 0; x < w; x += step) {
+        const i = (y * w + x) * 4;
+        if (Math.abs(data[i] - r0) + Math.abs(data[i + 1] - g0) + Math.abs(data[i + 2] - b0) < 36) match++;
+        total++;
+      }
+      return (match / total) > 0.72;
+    }
+
+    function isUniformCol(x) {
+      const step = Math.max(1, Math.floor(h / 120));
+      const p0 = (Math.min(2, h - 1) * w + x) * 4;
+      const r0 = data[p0], g0 = data[p0 + 1], b0 = data[p0 + 2];
+      let match = 0, total = 0;
+      for (let y = 0; y < h; y += step) {
+        const i = (y * w + x) * 4;
+        if (Math.abs(data[i] - r0) + Math.abs(data[i + 1] - g0) + Math.abs(data[i + 2] - b0) < 36) match++;
+        total++;
+      }
+      return (match / total) > 0.85;
+    }
+
+    const maxScanY = Math.floor(h * 0.25), maxScanX = Math.floor(w * 0.2);
+    let top = 0, bottom = 0, left = 0, right = 0;
+    while (top < maxScanY && isUniformRow(top)) top++;
+    while (bottom < maxScanY && isUniformRow(h - 1 - bottom)) bottom++;
+    while (left < maxScanX && isUniformCol(left)) left++;
+    while (right < maxScanX && isUniformCol(w - 1 - right)) right++;
+
+    if (!top && !bottom && !left && !right) {
+      showToast('未检测到明显的纯色黑边或底部水印条');
+      return;
+    }
+    setCropValues(top, bottom, left, right);
+    renderActiveImage();
+    showToast(`已裁边：上${top} 下${bottom} 左${left} 右${right} px`);
+  }
+
+  // ==================== 4. 渲染 ====================
+  function renderActiveImage() {
+    const item = state.queue[state.activeIdx];
+    if (!item) return;
+
+    const t0 = performance.now();
+    const { width, height, bitmap } = item;
+    const crop = getCropValues(width, height);
+
+    els.srcCanvas.width = width;
+    els.srcCanvas.height = height;
+    const sctx = els.srcCanvas.getContext('2d', { willReadFrequently: true });
+    sctx.clearRect(0, 0, width, height);
+    sctx.drawImage(bitmap, 0, 0);
+
+    const croppedData = sctx.getImageData(crop.left, crop.top, crop.cw, crop.ch);
+
+    if (crop.top || crop.bottom || crop.left || crop.right) {
+      sctx.fillStyle = 'rgba(239, 83, 67, 0.42)';
+      if (crop.top) sctx.fillRect(0, 0, width, crop.top);
+      if (crop.bottom) sctx.fillRect(0, height - crop.bottom, width, crop.bottom);
+      if (crop.left) sctx.fillRect(0, crop.top, crop.left, crop.ch);
+      if (crop.right) sctx.fillRect(width - crop.right, crop.top, crop.right, crop.ch);
+      sctx.strokeStyle = '#ff6b57';
+      sctx.lineWidth = Math.max(2, Math.round(Math.max(width, height) / 400));
+      sctx.strokeRect(crop.left, crop.top, crop.cw, crop.ch);
+    }
+
+    const opts = getCurrentOptions();
+    const outData = runTransform(croppedData, opts);
+
+    els.outCanvas.width = outData.width;
+    els.outCanvas.height = outData.height;
+    const octx = els.outCanvas.getContext('2d', { willReadFrequently: true });
+    octx.putImageData(outData, 0, 0);
+
+    els.overlayCanvas.width = outData.width;
+    els.overlayCanvas.height = outData.height;
+    els.overlayCanvas.getContext('2d').clearRect(0, 0, outData.width, outData.height);
+
+    state.brushHistory = [octx.getImageData(0, 0, outData.width, outData.height)];
+    updateBrushButtons();
+
+    const elapsed = Math.round(performance.now() - t0);
+    els.diagOutSize.textContent = `${outData.width} × ${outData.height} px`;
+    els.labelSource.textContent = `原图 (${width}×${height} · ${item.realFmt})`;
+    els.labelResult.textContent = opts.mode === 'convert_only'
+      ? `转换结果 (${outData.width}×${outData.height})`
+      : `${opts.direction === 'decrypt' ? '还原结果' : '混淆结果'} (${outData.width}×${outData.height})`;
+    els.statusText.textContent = `${item.name} (${item.realFmt})`;
+    els.perfText.textContent = `${elapsed} ms`;
+  }
+
+  function scheduleRender() {
+    clearTimeout(state.renderTimer);
+    state.renderTimer = setTimeout(renderActiveImage, 35);
+  }
+
+  // ==================== 5. 触摸/鼠标水印涂抹消除笔 ====================
+  function inpaintMaskedRegion(imageData, mask, bounds) {
+    const { width: w, height: h, data } = imageData;
+    const pad = 4;
+    const x0 = Math.max(1, bounds.minX - pad);
+    const y0 = Math.max(1, bounds.minY - pad);
+    const x1 = Math.min(w - 2, bounds.maxX + pad);
+    const y1 = Math.min(h - 2, bounds.maxY + pad);
+
+    const unknown = new Uint8Array(mask);
+    const origMask = mask;
+    let remaining = [];
+    for (let y = y0; y <= y1; y++) {
+      const row = y * w;
+      for (let x = x0; x <= x1; x++) if (unknown[row + x]) remaining.push(row + x);
+    }
+    if (!remaining.length) return;
+
+    const dirs = [-w - 1, -w, -w + 1, -1, 1, w - 1, w, w + 1];
+    const weights = [0.7, 1, 0.7, 1, 1, 0.7, 1, 0.7];
+    let guard = 0;
+    while (remaining.length > 0 && guard++ < 400) {
+      const nextRem = [];
+      const filled = [];
+      for (let k = 0; k < remaining.length; k++) {
+        const idx = remaining[k];
+        let r = 0, g = 0, b = 0, wSum = 0;
+        for (let d = 0; d < 8; d++) {
+          const nIdx = idx + dirs[d];
+          if (nIdx >= 0 && nIdx < w * h && !unknown[nIdx]) {
+            const wt = weights[d], p = nIdx * 4;
+            r += data[p] * wt; g += data[p + 1] * wt; b += data[p + 2] * wt;
+            wSum += wt;
+          }
+        }
+        if (wSum > 0) {
+          const p = idx * 4;
+          data[p] = r / wSum; data[p + 1] = g / wSum; data[p + 2] = b / wSum; data[p + 3] = 255;
+          filled.push(idx);
+        } else nextRem.push(idx);
+      }
+      if (!filled.length) break;
+      for (let k = 0; k < filled.length; k++) unknown[filled[k]] = 0;
+      remaining = nextRem;
+    }
+
+    const omega = 1.35;
+    for (let iter = 0; iter < 40; iter++) {
+      for (let y = y0; y <= y1; y++) {
+        const row = y * w;
+        for (let x = x0; x <= x1; x++) {
+          const idx = row + x;
+          if (!origMask[idx]) continue;
+          const p = idx * 4;
+          const pL = (idx - 1) * 4, pR = (idx + 1) * 4;
+          const pU = (idx - w) * 4, pD = (idx + w) * 4;
+          for (let c = 0; c < 3; c++) {
+            const avg = (data[pL + c] + data[pR + c] + data[pU + c] + data[pD + c]) * 0.25;
+            const nv = data[p + c] + omega * (avg - data[p + c]);
+            data[p + c] = nv < 0 ? 0 : (nv > 255 ? 255 : nv);
+          }
+        }
+      }
+    }
+  }
+
+  function updateBrushButtons() {
+    els.btnBrushUndo.disabled = state.brushHistory.length <= 1;
+    els.btnBrushReset.disabled = state.brushHistory.length <= 1;
+  }
+
+  function setBrushMode(active) {
+    state.brushActive = active;
+    els.brushBar.classList.toggle('show', active);
+    els.overlayCanvas.classList.toggle('brush-active', active);
+    els.btnToggleBrush.classList.toggle('primary', active);
+    els.mBtnBrush.classList.toggle('primary', active);
+    if (active && state.viewMode === 'source') setViewMode('result');
+  }
+
+  function getCanvasCoords(e) {
+    const rect = els.overlayCanvas.getBoundingClientRect();
+    const scaleX = els.overlayCanvas.width / rect.width;
+    const scaleY = els.overlayCanvas.height / rect.height;
+    return {
+      x: (e.clientX - rect.left) * scaleX,
+      y: (e.clientY - rect.top) * scaleY,
+      scale: (scaleX + scaleY) * 0.5
+    };
+  }
+
+  function stampMaskCircle(cx, cy, radius) {
+    const w = els.outCanvas.width, h = els.outCanvas.height;
+    const r = Math.max(2, Math.round(radius)), r2 = r * r;
+    const x0 = Math.max(1, Math.floor(cx - r)), x1 = Math.min(w - 2, Math.ceil(cx + r));
+    const y0 = Math.max(1, Math.floor(cy - r)), y1 = Math.min(h - 2, Math.ceil(cy + r));
+
+    if (!state.paintBounds) state.paintBounds = { minX: x0, minY: y0, maxX: x1, maxY: y1 };
+    else {
+      state.paintBounds.minX = Math.min(state.paintBounds.minX, x0);
+      state.paintBounds.minY = Math.min(state.paintBounds.minY, y0);
+      state.paintBounds.maxX = Math.max(state.paintBounds.maxX, x1);
+      state.paintBounds.maxY = Math.max(state.paintBounds.maxY, y1);
+    }
+
+    for (let y = y0; y <= y1; y++) {
+      const dy = y - cy, row = y * w;
+      for (let x = x0; x <= x1; x++) {
+        const dx = x - cx;
+        if (dx * dx + dy * dy <= r2) state.paintMask[row + x] = 1;
+      }
+    }
+
+    const ov = els.overlayCanvas.getContext('2d');
+    ov.fillStyle = 'rgba(239, 83, 67, 0.55)';
+    ov.beginPath();
+    ov.arc(cx, cy, r, 0, Math.PI * 2);
+    ov.fill();
+  }
+
+  let lastBrushPt = null;
+  els.overlayCanvas.addEventListener('pointerdown', e => {
+    if (!state.brushActive || state.activeIdx < 0) return;
+    e.preventDefault();
+    els.overlayCanvas.setPointerCapture(e.pointerId);
+    state.isPainting = true;
+    const w = els.outCanvas.width, h = els.outCanvas.height;
+    state.paintMask = new Uint8Array(w * h);
+    state.paintBounds = null;
+    const pt = getCanvasCoords(e);
+    lastBrushPt = pt;
+    stampMaskCircle(pt.x, pt.y, (parseInt(els.brushSize.value, 10) || 30) * 0.5 * pt.scale);
+  });
+
+  els.overlayCanvas.addEventListener('pointermove', e => {
+    if (!state.isPainting) return;
+    e.preventDefault();
+    const pt = getCanvasCoords(e);
+    const r = (parseInt(els.brushSize.value, 10) || 30) * 0.5 * pt.scale;
+    const dist = Math.hypot(pt.x - lastBrushPt.x, pt.y - lastBrushPt.y);
+    const steps = Math.max(1, Math.ceil(dist / Math.max(2, r * 0.35)));
+    for (let i = 1; i <= steps; i++) {
+      const t = i / steps;
+      stampMaskCircle(lastBrushPt.x + (pt.x - lastBrushPt.x) * t, lastBrushPt.y + (pt.y - lastBrushPt.y) * t, r);
+    }
+    lastBrushPt = pt;
+  });
+
+  function finishBrushStroke() {
+    if (!state.isPainting) return;
+    state.isPainting = false;
+    lastBrushPt = null;
+    els.overlayCanvas.getContext('2d').clearRect(0, 0, els.overlayCanvas.width, els.overlayCanvas.height);
+
+    if (state.paintBounds && state.paintMask) {
+      const octx = els.outCanvas.getContext('2d', { willReadFrequently: true });
+      const imgData = octx.getImageData(0, 0, els.outCanvas.width, els.outCanvas.height);
+      inpaintMaskedRegion(imgData, state.paintMask, state.paintBounds);
+      octx.putImageData(imgData, 0, 0);
+      state.brushHistory.push(octx.getImageData(0, 0, els.outCanvas.width, els.outCanvas.height));
+      if (state.brushHistory.length > 20) state.brushHistory.splice(1, 1);
+      updateBrushButtons();
+      showToast('已修补水印区域');
+    }
+    state.paintMask = null;
+    state.paintBounds = null;
+  }
+
+  els.overlayCanvas.addEventListener('pointerup', finishBrushStroke);
+  els.overlayCanvas.addEventListener('pointercancel', finishBrushStroke);
+  els.brushSize.addEventListener('input', () => { els.brushSizeVal.textContent = els.brushSize.value; });
+  els.btnBrushUndo.addEventListener('click', () => {
+    if (state.brushHistory.length <= 1) return;
+    state.brushHistory.pop();
+    els.outCanvas.getContext('2d').putImageData(state.brushHistory[state.brushHistory.length - 1], 0, 0);
+    updateBrushButtons();
+  });
+  els.btnBrushReset.addEventListener('click', () => {
+    if (state.brushHistory.length <= 1) return;
+    state.brushHistory = [state.brushHistory[0]];
+    els.outCanvas.getContext('2d').putImageData(state.brushHistory[0], 0, 0);
+    updateBrushButtons();
+    showToast('已重置涂抹');
+  });
+  els.btnBrushDone.addEventListener('click', () => setBrushMode(false));
+  els.btnToggleBrush.addEventListener('click', () => setBrushMode(!state.brushActive));
+  els.mBtnBrush.addEventListener('click', () => {
+    setBrushMode(!state.brushActive);
+    if (state.brushActive) showToast('请在上方图片上用手指涂抹水印');
+  });
+
+  // ==================== 6. 一键盲测 ====================
+  function runBlindProbe() {
+    const item = state.queue[state.activeIdx];
+    if (!item) return;
+
+    const crop = getCropValues(item.width, item.height);
+    const tmp = document.createElement('canvas');
+    tmp.width = crop.cw; tmp.height = crop.ch;
+    const tctx = tmp.getContext('2d', { willReadFrequently: true });
+    tctx.drawImage(item.bitmap, crop.left, crop.top, crop.cw, crop.ch, 0, 0, crop.cw, crop.ch);
+    const croppedData = tctx.getImageData(0, 0, crop.cw, crop.ch);
+
+    const candidates = [
+      { label: '小番茄 解混淆 ×1', desc: '最常见标准模式', opts: { mode: 'gilbert', direction: 'decrypt', times: 1, key: 1, useTrunc: false } },
+      { label: '小番茄 解混淆 ×2', desc: '二次混淆图', opts: { mode: 'gilbert', direction: 'decrypt', times: 2, key: 1, useTrunc: false } },
+      { label: '小番茄 解混淆 ×3', desc: '三次混淆图', opts: { mode: 'gilbert', direction: 'decrypt', times: 3, key: 1, useTrunc: false } },
+      { label: '小番茄 反向 ×1', desc: '方向相反时用', opts: { mode: 'gilbert', direction: 'encrypt', times: 1, key: 1, useTrunc: false } },
+      { label: '小番茄 Trunc 变体', desc: '魔改版本兼容', opts: { mode: 'gilbert', direction: 'decrypt', times: 1, key: 1, useTrunc: true } },
+      { label: 'PicEncrypt 行混淆', desc: '密钥 0.666', opts: { mode: 'picencrypt_row', direction: 'decrypt', key: 0.666 } },
+      { label: 'PicEncrypt 逐像素', desc: '密钥 0.666', opts: { mode: 'picencrypt_pixel', direction: 'decrypt', key: 0.666 } }
+    ];
+
+    els.probeGrid.innerHTML = '';
+    const thumbCanvas = document.createElement('canvas');
+    const scale = Math.min(1, 220 / Math.max(crop.cw, crop.ch));
+    thumbCanvas.width = Math.max(1, Math.round(crop.cw * scale));
+    thumbCanvas.height = Math.max(1, Math.round(crop.ch * scale));
+    const thCtx = thumbCanvas.getContext('2d');
+
+    const fullCanvas = document.createElement('canvas');
+    fullCanvas.width = crop.cw; fullCanvas.height = crop.ch;
+    const fCtx = fullCanvas.getContext('2d');
+
+    for (const cand of candidates) {
+      const res = runTransform(croppedData, cand.opts);
+      fCtx.putImageData(res, 0, 0);
+      thCtx.clearRect(0, 0, thumbCanvas.width, thumbCanvas.height);
+      thCtx.drawImage(fullCanvas, 0, 0, thumbCanvas.width, thumbCanvas.height);
+
+      const card = document.createElement('div');
+      card.className = 'probe-item';
+      const img = document.createElement('img');
+      img.src = thumbCanvas.toDataURL('image/jpeg', 0.78);
+      const nameDiv = document.createElement('div');
+      nameDiv.className = 'p-name'; nameDiv.textContent = cand.label;
+      const descDiv = document.createElement('div');
+      descDiv.className = 'p-desc'; descDiv.textContent = cand.desc;
+      card.append(img, nameDiv, descDiv);
+
+      card.addEventListener('click', () => {
+        els.modeSelect.value = cand.opts.mode;
+        state.direction = cand.opts.direction || 'decrypt';
+        if (cand.opts.times) els.gilbertTimes.value = cand.opts.times;
+        if (cand.opts.mode === 'gilbert') {
+          els.gilbertKey.value = cand.opts.key ?? 1;
+          els.gilbertVariant.value = cand.opts.useTrunc ? 'trunc' : 'floor';
+        } else if (cand.opts.key) {
+          els.peKey.value = cand.opts.key;
+        }
+        syncModeUI();
+        renderActiveImage();
+        els.probePanel.classList.remove('show');
+        showToast(`已应用：${cand.label}`);
+      });
+      els.probeGrid.appendChild(card);
+    }
+    els.probePanel.classList.add('show');
+    els.probePanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  els.btnProbe.addEventListener('click', runBlindProbe);
+  els.mBtnProbe.addEventListener('click', runBlindProbe);
+  els.btnCloseProbe.addEventListener('click', () => els.probePanel.classList.remove('show'));
+
+  // ==================== 7. 文件导入与队列 ====================
+  function setButtonsEnabled(enabled) {
+    [
+      els.btnProbe, els.btnAutoTrim, els.btnResetCrop,
+      els.btnDownloadResult, els.btnDownloadCleanSrc,
+      els.btnToggleBrush, els.btnCopyResult, els.btnSwapToInput,
+      els.mBtnProbe, els.mBtnBrush, els.mBtnSave
+    ].forEach(b => b.disabled = !enabled);
+  }
+
+  async function handleFiles(fileList) {
+    const files = Array.from(fileList || []);
+    if (!files.length) return;
+
+    let added = 0;
+    for (const file of files) {
+      try {
+        const { bitmap, magic, decodedViaHeicJs } = await decodeFileToBitmap(file);
+        const w = bitmap.width || bitmap.naturalWidth;
+        const h = bitmap.height || bitmap.naturalHeight;
+
+        const tc = document.createElement('canvas');
+        tc.width = 48; tc.height = 48;
+        tc.getContext('2d').drawImage(bitmap, 0, 0, 48, 48);
+
+        state.queue.push({
+          id: `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          name: file.name || `粘贴图片_${state.queue.length + 1}.png`,
+          realFmt: decodedViaHeicJs ? 'HEIC (已软解)' : magic.fmt,
+          standard: magic.standard,
+          width: w, height: h, bitmap,
+          thumbUrl: tc.toDataURL('image/jpeg', 0.7)
+        });
+        added++;
+      } catch (err) {
+        showToast(err.message || '图片解码失败');
+      }
+    }
+
+    if (added > 0) {
+      selectQueueItem(state.queue.length - 1);
+      renderQueueBar();
+      showToast(`已导入 ${added} 张图片`);
+    }
+  }
+
+  function selectQueueItem(idx) {
+    if (idx < 0 || idx >= state.queue.length) return;
+    state.activeIdx = idx;
+    const item = state.queue[idx];
+
+    els.emptyState.style.display = 'none';
+    els.compareGrid.style.display = 'grid';
+    els.diagBox.classList.add('show');
+    els.diagName.textContent = item.name;
+    els.diagRealFmt.textContent = item.realFmt;
+    els.diagSize.textContent = `${item.width} × ${item.height} px`;
+
+    const ext = item.name.includes('.') ? item.name.split('.').pop().toLowerCase() : '';
+    const suspiciousExt = !['png', 'jpg', 'jpeg'].includes(ext);
+    if (!item.standard || suspiciousExt) {
+      els.diagTip.className = 'diag-tip warn';
+      els.diagTip.textContent = `💡 真实编码为 ${item.realFmt}（后缀 ${ext ? '.' + ext : '无'}），这就是小番茄提示「格式不对」的原因！已自动解码，可直接还原或转为标准 PNG/JPG。`;
+    } else {
+      els.diagTip.className = 'diag-tip ok';
+      els.diagTip.textContent = '✅ 标准格式，已自动解码。如仍花屏，可切到「水印条」裁边或点「一键盲测」。';
+    }
+
+    const maxY = Math.min(600, Math.floor(item.height * 0.45));
+    const maxX = Math.min(600, Math.floor(item.width * 0.45));
+    els.cropTopRange.max = els.cropBottomRange.max = maxY;
+    els.cropLeftRange.max = els.cropRightRange.max = maxX;
+    setCropValues(0, 0, 0, 0);
+
+    setButtonsEnabled(true);
+    setBrushMode(false);
+    setViewMode(state.viewMode);
+    renderQueueBar();
+    renderActiveImage();
+  }
+
+  function renderQueueBar() {
+    const n = state.queue.length;
+    els.queueBar.classList.toggle('show', n > 1);
+    els.btnBatchExport.style.display = n > 1 ? 'inline-flex' : 'none';
+    els.queueCount.textContent = n;
+    els.queueList.innerHTML = '';
+    state.queue.forEach((item, idx) => {
+      const chip = document.createElement('div');
+      chip.className = `q-chip ${idx === state.activeIdx ? 'active' : ''}`;
+      const img = document.createElement('img');
+      img.src = item.thumbUrl; img.alt = '';
+      const span = document.createElement('span');
+      span.textContent = item.name.slice(0, 12) + (item.name.length > 12 ? '…' : '');
+      chip.append(img, span);
+      chip.addEventListener('click', () => selectQueueItem(idx));
+      els.queueList.appendChild(chip);
+    });
+  }
+
+  els.btnClearQueue.addEventListener('click', () => {
+    state.queue = []; state.activeIdx = -1;
+    els.queueBar.classList.remove('show');
+    els.btnBatchExport.style.display = 'none';
+    els.emptyState.style.display = 'block';
+    els.compareGrid.style.display = 'none';
+    els.diagBox.classList.remove('show');
+    els.probePanel.classList.remove('show');
+    setBrushMode(false);
+    setButtonsEnabled(false);
+    els.statusText.textContent = '已清空';
+  });
+
+  // ==================== 8. 导出（桌面直接下载 + 手机长按/系统分享存相册） ====================
+  function getExportConfig() {
+    const mime = els.exportFormat.value;
+    const ext = mime === 'image/jpeg' ? 'jpg' : 'png';
+    const quality = Math.max(0.5, Math.min(1, (parseInt(els.exportQuality.value, 10) || 95) / 100));
+    return { mime, ext, quality };
+  }
+
+  function stripExt(name) { return name.replace(/\.[^.]+$/, '') || 'image'; }
+
+  function triggerDirectDownload(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+  }
+
+  function openMobileSaveModal(blob, filename, title) {
+    state.pendingSaveBlob = blob;
+    state.pendingSaveName = filename;
+
+    els.saveModalTitle.textContent = title || '保存图片到手机相册';
+
+    // 使用 DataURL 展示，确保 iOS Safari / 微信 / 夸克 / 安卓浏览器长按保存 100% 兼容
+    const reader = new FileReader();
+    reader.onload = () => { els.savePreviewImg.src = reader.result; };
+    reader.readAsDataURL(blob);
+
+    // 检测是否支持系统原生分享文件（iOS Safari / Android Chrome 支持直接存相册）
+    let canShareFile = false;
+    try {
+      const testFile = new File([blob], filename, { type: blob.type });
+      canShareFile = !!(navigator.canShare && navigator.canShare({ files: [testFile] }));
+    } catch (_) {}
+    els.btnNativeShare.style.display = canShareFile ? 'inline-flex' : 'none';
+    els.saveModal.classList.add('show');
+  }
+
+  function exportCanvasSmart(canvas, filename, title) {
+    const { mime, quality } = getExportConfig();
+
+    // 安卓 APK 原生直存相册（一步到位，无需长按弹窗）
+    if (window.AndroidBridge && typeof window.AndroidBridge.saveToGallery === 'function') {
+      try {
+        const dataUrl = canvas.toDataURL(mime, quality);
+        const base64 = dataUrl.split(',')[1];
+        const res = window.AndroidBridge.saveToGallery(base64, filename, mime);
+        if (res && res.startsWith('OK:')) {
+          showToast('✅ 已直接保存到手机相册：' + res.slice(3));
+          return;
+        }
+      } catch (_) { /* fallback to modal */ }
+    }
+
+    canvas.toBlob(blob => {
+      if (!blob) return showToast('导出失败');
+      if (isMobile()) {
+        openMobileSaveModal(blob, filename, title);
+      } else {
+        triggerDirectDownload(blob, filename);
+        showToast('已开始下载');
+      }
+    }, mime, quality);
+  }
+
+  function saveCurrentResult() {
+    const item = state.queue[state.activeIdx];
+    if (!item) return;
+    const { ext } = getExportConfig();
+    const tag = els.modeSelect.value === 'convert_only' ? '已转换' : (state.direction === 'decrypt' ? '已还原' : '已混淆');
+    exportCanvasSmart(els.outCanvas, `${stripExt(item.name)}_${tag}.${ext}`, '保存还原结果');
+  }
+
+  els.btnDownloadResult.addEventListener('click', saveCurrentResult);
+  els.mBtnSave.addEventListener('click', saveCurrentResult);
+
+  els.btnDownloadCleanSrc.addEventListener('click', () => {
+    const item = state.queue[state.activeIdx];
+    if (!item) return;
+    const { ext } = getExportConfig();
+    const c = document.createElement('canvas');
+    c.width = item.width; c.height = item.height;
+    c.getContext('2d').drawImage(item.bitmap, 0, 0);
+    exportCanvasSmart(c, `${stripExt(item.name)}_标准格式.${ext}`, `已转为标准 ${ext.toUpperCase()} 格式`);
+  });
+
+  els.btnNativeShare.addEventListener('click', async () => {
+    if (!state.pendingSaveBlob) return;
+    try {
+      const file = new File([state.pendingSaveBlob], state.pendingSaveName, { type: state.pendingSaveBlob.type });
+      await navigator.share({ files: [file], title: state.pendingSaveName });
+    } catch (e) {
+      if (e && e.name !== 'AbortError') showToast('请直接长按上方图片保存');
+    }
+  });
+
+  els.btnForceDownload.addEventListener('click', () => {
+    if (!state.pendingSaveBlob) return;
+    triggerDirectDownload(state.pendingSaveBlob, state.pendingSaveName);
+    showToast('已触发下载（若无反应请长按上方图片）');
+  });
+
+  els.btnCloseSaveModal.addEventListener('click', () => els.saveModal.classList.remove('show'));
+  els.saveModal.addEventListener('click', e => {
+    if (e.target === els.saveModal) els.saveModal.classList.remove('show');
+  });
+
+  els.btnBatchExport.addEventListener('click', async () => {
+    if (!state.queue.length) return;
+    const opts = getCurrentOptions();
+    const { mime, ext, quality } = getExportConfig();
+    const tmpSrc = document.createElement('canvas');
+    const tmpOut = document.createElement('canvas');
+
+    for (let i = 0; i < state.queue.length; i++) {
+      const item = state.queue[i];
+      const crop = getCropValues(item.width, item.height);
+      tmpSrc.width = crop.cw; tmpSrc.height = crop.ch;
+      const sctx = tmpSrc.getContext('2d', { willReadFrequently: true });
+      sctx.drawImage(item.bitmap, crop.left, crop.top, crop.cw, crop.ch, 0, 0, crop.cw, crop.ch);
+      const outData = runTransform(sctx.getImageData(0, 0, crop.cw, crop.ch), opts);
+      tmpOut.width = outData.width; tmpOut.height = outData.height;
+      tmpOut.getContext('2d').putImageData(outData, 0, 0);
+      const outName = `${stripExt(item.name)}_批量.${ext}`;
+      if (window.AndroidBridge && typeof window.AndroidBridge.saveToGallery === 'function') {
+        const dataUrl = tmpOut.toDataURL(mime, quality);
+        window.AndroidBridge.saveToGallery(dataUrl.split(',')[1], outName, mime);
+      } else {
+        const blob = await new Promise(r => tmpOut.toBlob(r, mime, quality));
+        if (blob) triggerDirectDownload(blob, outName);
+      }
+      await new Promise(r => setTimeout(r, 260));
+    }
+    showToast(`已批量导出 ${state.queue.length} 张`);
+  });
+
+  els.btnCopyResult.addEventListener('click', () => {
+    els.outCanvas.toBlob(async blob => {
+      try {
+        await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+        showToast('已复制到剪贴板');
+      } catch (_) {
+        showToast('请点击「保存还原结果」');
+      }
+    }, 'image/png');
+  });
+
+  els.btnSwapToInput.addEventListener('click', async () => {
+    const item = state.queue[state.activeIdx];
+    if (!item) return;
+    const blob = await new Promise(r => els.outCanvas.toBlob(r, 'image/png'));
+    const newFile = new File([blob], `${stripExt(item.name)}_step.png`, { type: 'image/png' });
+    await handleFiles([newFile]);
+    showToast('已将结果作为新原图，可继续处理');
+  });
+
+  // ==================== 9. 视图、移动端选项卡与事件绑定 ====================
+  function syncModeUI() {
+    const m = els.modeSelect.value;
+    els.dirField.style.display = m === 'convert_only' ? 'none' : 'block';
+    els.paramsGilbert.style.display = m === 'gilbert' ? 'block' : 'none';
+    els.paramsPicEncrypt.style.display = (m === 'picencrypt_row' || m === 'picencrypt_pixel') ? 'block' : 'none';
+    els.paramsBlock.style.display = m === 'block' ? 'block' : 'none';
+    els.btnDirDecrypt.classList.toggle('active', state.direction === 'decrypt');
+    els.btnDirEncrypt.classList.toggle('active', state.direction === 'encrypt');
+  }
+
+  function setViewMode(mode) {
+    state.viewMode = mode;
+    document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.view === mode));
+    els.paneSource.style.display = (mode === 'split' || mode === 'source') ? 'flex' : 'none';
+    els.paneResult.style.display = (mode === 'split' || mode === 'result') ? 'flex' : 'none';
+    els.compareGrid.style.gridTemplateColumns = (mode === 'split' && !isMobile()) ? '1fr 1fr' : '1fr';
+  }
+
+  document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => setViewMode(t.dataset.view)));
+
+  // 背景底色切换（支持直接查看幻影坦克）
+  document.querySelectorAll('.bg-dot').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.bg-dot').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      els.stageBody.classList.remove('bg-checker', 'bg-black', 'bg-white');
+      els.stageBody.classList.add(btn.dataset.bg);
+    });
+  });
+
+  // 手机端底部选项卡切换
+  document.querySelectorAll('.m-tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      const target = tab.dataset.target;
+      document.querySelectorAll('.m-tab').forEach(t => t.classList.toggle('active', t === tab));
+      document.querySelectorAll('.controls-col .card[data-mtab]').forEach(c => {
+        c.classList.toggle('m-active', c.dataset.mtab === target);
+      });
+    });
+  });
+
+  els.modeSelect.addEventListener('change', () => { syncModeUI(); scheduleRender(); });
+  [els.btnDirDecrypt, els.btnDirEncrypt].forEach(btn => {
+    btn.addEventListener('click', () => { state.direction = btn.dataset.dir; syncModeUI(); scheduleRender(); });
+  });
+  [els.gilbertTimes, els.gilbertKey, els.gilbertVariant, els.peKey, els.blockGrid, els.blockSeed].forEach(inp => {
+    inp.addEventListener('input', scheduleRender);
+    inp.addEventListener('change', scheduleRender);
+  });
+
+  [['cropTop', 'cropTopRange'], ['cropBottom', 'cropBottomRange'], ['cropLeft', 'cropLeftRange'], ['cropRight', 'cropRightRange']]
+    .forEach(([nId, rId]) => {
+      els[nId].addEventListener('input', () => { els[rId].value = els[nId].value; scheduleRender(); });
+      els[rId].addEventListener('input', () => { els[nId].value = els[rId].value; scheduleRender(); });
+    });
+
+  els.btnAutoTrim.addEventListener('click', autoDetectBars);
+  els.btnResetCrop.addEventListener('click', () => { setCropValues(0, 0, 0, 0); renderActiveImage(); });
+
+  // 选图按钮绑定
+  const openGallery = () => els.fileInputGallery.click();
+  const openAnyFile = () => els.fileInputAny.click();
+  els.dropzone.addEventListener('click', openAnyFile);
+  els.btnPickGallery.addEventListener('click', openGallery);
+  els.btnEmptyGallery.addEventListener('click', openGallery);
+  els.mBtnPick.addEventListener('click', openGallery);
+  els.btnPickAny.addEventListener('click', openAnyFile);
+  els.btnEmptyAny.addEventListener('click', openAnyFile);
+
+  [els.fileInputGallery, els.fileInputAny].forEach(inp => {
+    inp.addEventListener('change', e => { handleFiles(e.target.files); e.target.value = ''; });
+  });
+
+  ['dragenter', 'dragover'].forEach(ev => {
+    els.dropzone.addEventListener(ev, e => { e.preventDefault(); els.dropzone.classList.add('dragover'); });
+  });
+  ['dragleave', 'drop'].forEach(ev => {
+    els.dropzone.addEventListener(ev, e => { e.preventDefault(); els.dropzone.classList.remove('dragover'); });
+  });
+  els.dropzone.addEventListener('drop', e => handleFiles(e.dataTransfer.files));
+  window.addEventListener('dragover', e => e.preventDefault());
+  window.addEventListener('drop', e => {
+    if (e.target.closest('#dropzone')) return;
+    e.preventDefault();
+    if (e.dataTransfer.files.length) handleFiles(e.dataTransfer.files);
+  });
+
+  window.addEventListener('paste', e => {
+    const items = e.clipboardData?.items;
+    if (!items) return;
+    const files = [];
+    for (const it of items) if (it.kind === 'file') { const f = it.getAsFile(); if (f) files.push(f); }
+    if (files.length) handleFiles(files);
+  });
+
+  els.btnPaste.addEventListener('click', async () => {
+    try {
+      const clipItems = await navigator.clipboard.read();
+      const files = [];
+      for (const ci of clipItems) {
+        const imgType = ci.types.find(t => t.startsWith('image/'));
+        if (imgType) {
+          const blob = await ci.getType(imgType);
+          files.push(new File([blob], `剪贴板图片.${imgType.split('/')[1] || 'png'}`, { type: imgType }));
+        }
+      }
+      if (files.length) handleFiles(files);
+      else showToast('剪贴板里没有图片');
+    } catch (_) {
+      showToast('请直接按 Ctrl+V 粘贴图片');
+    }
+  });
+
+  window.addEventListener('keydown', e => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && state.brushActive) {
+      e.preventDefault();
+      els.btnBrushUndo.click();
+    }
+  });
+
+  // ==================== 10. 安卓 APK 原生回调（接收分享图片 & 返回键） ====================
+  window.__receiveAndroidSharedFile = async (filename, base64Data, mimeType) => {
+    try {
+      const bytes = base64ToUint8Array(base64Data);
+      const file = new File([bytes], filename || '分享图片.png', { type: mimeType || 'application/octet-stream' });
+      await handleFiles([file]);
+    } catch (e) {
+      showToast('接收分享图片失败');
+    }
+  };
+
+  window.__handleAndroidBack = () => {
+    if (els.saveModal.classList.contains('show')) {
+      els.saveModal.classList.remove('show');
+      return true;
+    }
+    if (els.probePanel.classList.contains('show')) {
+      els.probePanel.classList.remove('show');
+      return true;
+    }
+    if (state.brushActive) {
+      setBrushMode(false);
+      return true;
+    }
+    return false;
+  };
+
+  window.addEventListener('resize', () => setViewMode(state.viewMode));
+  syncModeUI();
+  setViewMode(state.viewMode);
+})();
+</script>
+</body>
+</html>

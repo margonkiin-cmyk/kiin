@@ -1,0 +1,10 @@
+{
+  "name": "番茄图工坊 · 混淆图还原与格式修复",
+  "short_name": "番茄图工坊",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0f1115",
+  "theme_color": "#0f1115",
+  "description": "手机/电脑通用：小番茄混淆图还原、HEIC/WebP/AVIF/.image 全格式修复、抖音去水印",
+  "icons": []
+}

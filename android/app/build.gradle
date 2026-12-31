@@ -1,0 +1,52 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.tomatotool.app'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.tomatotool.app"
+        minSdk 24
+        targetSdk 34
+        versionCode 1
+        versionName "1.0.0"
+    }
+
+    signingConfigs {
+        release {
+            def ksPath = System.getenv("KEYSTORE_PATH")
+            if (ksPath != null && new File(ksPath).exists()) {
+                storeFile file(ksPath)
+                storePassword System.getenv("KEYSTORE_PASSWORD") ?: "tomatotool123"
+                keyAlias System.getenv("KEY_ALIAS") ?: "tomato"
+                keyPassword System.getenv("KEY_PASSWORD") ?: "tomatotool123"
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            shrinkResources false
+            def ksPath = System.getenv("KEYSTORE_PATH")
+            if (ksPath != null && new File(ksPath).exists()) {
+                signingConfig signingConfigs.release
+            }
+        }
+        debug {
+            applicationIdSuffix ".debug"
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    // 零外部依赖：完全基于 Android 系统原生 Framework (WebView + ImageDecoder + MediaStore)
+    // 体积小（<500KB）、编译快、无依赖冲突
+}
